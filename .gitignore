@@ -1,0 +1,7 @@
+/out/
+/backup/
+/build*/
+*.vcxproj.user
+*.exp
+*.lib
+*.pdb
