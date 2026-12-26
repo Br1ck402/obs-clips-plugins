@@ -26,6 +26,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <string>
 
 #ifdef _WIN32
@@ -79,12 +80,12 @@ static void load_settings()
 	obs_data_set_default_int(d, "toastCorner", 3);
 
 	g_settings.path = obs_data_get_string(d, "path");
-	g_settings.volume = (int)obs_data_get_int(d, "volume");
+	g_settings.volume = std::clamp((int)obs_data_get_int(d, "volume"), 0, 100);
 	g_settings.onReplay = obs_data_get_bool(d, "onReplay");
 	g_settings.onRecording = obs_data_get_bool(d, "onRecording");
 	g_settings.showToast = obs_data_get_bool(d, "showToast");
-	g_settings.toastSeconds = (int)obs_data_get_int(d, "toastSeconds");
-	g_settings.toastCorner = (int)obs_data_get_int(d, "toastCorner");
+	g_settings.toastSeconds = std::clamp((int)obs_data_get_int(d, "toastSeconds"), 1, 10);
+	g_settings.toastCorner = std::clamp((int)obs_data_get_int(d, "toastCorner"), 0, 3);
 	obs_data_release(d);
 }
 
@@ -154,6 +155,10 @@ public:
 		QScreen *scr = refWindow ? refWindow->screen() : nullptr;
 		if (!scr)
 			scr = QGuiApplication::primaryScreen();
+		if (!scr) {
+			hide();
+			return;
+		}
 		QRect g = scr->availableGeometry();
 		const int margin = 24;
 
@@ -433,10 +438,13 @@ static void show_settings_dialog()
 	};
 
 	QObject::connect(test, &QPushButton::clicked, &dlg, [&]() {
+		// «Тест» не должен менять сохранённые настройки: применяем временно
+		const Settings saved = g_settings;
 		apply();
 		play_sound();
 		show_toast(QString::fromUtf8("Повтор сохранён"),
 			   QString::fromUtf8("Replay_2025-01-01_12-00-00.mp4"));
+		g_settings = saved;
 	});
 	QObject::connect(ok, &QPushButton::clicked, &dlg, [&]() {
 		apply();
@@ -456,7 +464,8 @@ bool obs_module_load(void)
 
 	QAction *action = static_cast<QAction *>(
 		obs_frontend_add_tools_menu_qaction("Replay Saved Sound"));
-	QObject::connect(action, &QAction::triggered, []() { show_settings_dialog(); });
+	if (action)
+		QObject::connect(action, &QAction::triggered, []() { show_settings_dialog(); });
 
 	obs_frontend_add_event_callback(on_frontend_event, nullptr);
 	blog(LOG_INFO, "[replay-saved-sound] loaded");

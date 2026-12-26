@@ -1,7 +1,7 @@
 #include "clips-window.hpp"
 #include "common.hpp"
 #include "youtube.hpp"
-#include "video-player.hpp"
+#include "video-player-window.hpp"
 
 #include <QApplication>
 #include <QClipboard>
@@ -20,10 +20,7 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
-#include <QSignalBlocker>
 #include <QShortcut>
-#include <QSlider>
-#include <QSplitter>
 #include <QStyle>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -106,30 +103,6 @@ ClipsWindow::ClipsWindow(QWidget *parent, Qt::WindowFlags flags) : QWidget(paren
 	list_->setContextMenuPolicy(Qt::CustomContextMenu);
 	list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
-	/* встроенный плеер */
-	player_ = new VideoPlayer(this);
-	playBtn_ = new QPushButton(T("Clips.Play"));
-	auto *stopBtn = new QPushButton(T("Clips.Stop"));
-	seek_ = new QSlider(Qt::Horizontal);
-	seek_->setRange(0, 1000);
-	time_ = new QLabel("0:00 / 0:00");
-
-	auto *playerBar = new QHBoxLayout;
-	playerBar->addWidget(playBtn_);
-	playerBar->addWidget(stopBtn);
-	playerBar->addWidget(seek_, 1);
-	playerBar->addWidget(time_);
-
-	auto *playerPanel = new QWidget(this);
-	auto *playerLay = new QVBoxLayout(playerPanel);
-	playerLay->addWidget(player_, 1);
-	playerLay->addLayout(playerBar);
-
-	auto *split = new QSplitter(Qt::Vertical, this);
-	split->addWidget(list_);
-	split->addWidget(playerPanel);
-	split->setSizes({420, 240});
-
 	/* нижняя панель */
 	status_ = new QLabel;
 	auto *ytSettingsBtn = new QPushButton(T("Clips.YouTubeSettings"));
@@ -143,7 +116,7 @@ ClipsWindow::ClipsWindow(QWidget *parent, Qt::WindowFlags flags) : QWidget(paren
 
 	auto *lay = new QVBoxLayout(this);
 	lay->addLayout(top);
-	lay->addWidget(split, 1);
+	lay->addWidget(list_, 1);
 	lay->addLayout(bottom);
 
 	/* сигналы */
@@ -161,31 +134,12 @@ ClipsWindow::ClipsWindow(QWidget *parent, Qt::WindowFlags flags) : QWidget(paren
 		if (it->data(RoleIsDir).toBool())
 			navigate(path);
 		else
-			playFile(path);
+			showPlayer(path);
 	});
 	connect(list_, &QListWidget::customContextMenuRequested, this,
 		[this](const QPoint &p) { showMenu(p); });
-	connect(list_, &QListWidget::itemSelectionChanged, this, [this] {
-		updateButtons();
-		const auto sel = list_->selectedItems();
-		if (sel.size() == 1 && !sel.first()->data(RoleIsDir).toBool()) {
-			const QString path = sel.first()->data(RolePath).toString();
-			if (path != player_->currentPath())
-				player_->open(path); // предпросмотр выбранного клипа
-		}
-	});
+	connect(list_, &QListWidget::itemSelectionChanged, this, [this] { updateButtons(); });
 
-	connect(playBtn_, &QPushButton::clicked, this, [this] { player_->toggle(); });
-	connect(stopBtn, &QPushButton::clicked, this, [this] { player_->closeFile(); });
-	connect(player_, &VideoPlayer::positionChanged, this, &ClipsWindow::updatePlayerUi);
-	connect(player_, &VideoPlayer::stateChanged, this, [this](bool playing) {
-		playBtn_->setText(playing ? T("Clips.Pause") : T("Clips.Play"));
-	});
-	connect(seek_, &QSlider::sliderMoved, this, [this](int value) {
-		const qint64 dur = player_->durationMs();
-		if (dur > 0)
-			player_->seekMs(qint64(value) * dur / 1000);
-	});
 	connect(yt_, &YouTubeClient::uploaded, this, [this](const QString &) { processAutoUploads(); });
 	connect(yt_, &YouTubeClient::uploadFailed, this, [this](const QString &) { processAutoUploads(); });
 
@@ -216,6 +170,8 @@ ClipsWindow::ClipsWindow(QWidget *parent, Qt::WindowFlags flags) : QWidget(paren
 
 ClipsWindow::~ClipsWindow()
 {
+	if (playerWindow_)
+		playerWindow_->close();
 	++generation_; // отменяем невыполненные задачи
 	pool_.clear();
 	pool_.waitForDone();
@@ -453,24 +409,13 @@ void ClipsWindow::openYouTubeSettings()
 	dlg.exec();
 }
 
-void ClipsWindow::playFile(const QString &path)
+void ClipsWindow::showPlayer(const QString &path)
 {
-	player_->open(path);
-	player_->play();
-	updatePlayerUi(player_->positionMs(), player_->durationMs());
-}
-
-void ClipsWindow::updatePlayerUi(qint64 posMs, qint64 durationMs)
-{
-	if (durationMs > 0 && !seek_->isSliderDown()) {
-		const QSignalBlocker blocker(seek_);
-		seek_->setValue(int(posMs * 1000 / durationMs));
+	if (!playerWindow_) {
+		playerWindow_ = new VideoPlayerWindow;
+		connect(playerWindow_, &QObject::destroyed, this, [this] { playerWindow_.clear(); });
 	}
-	auto fmt = [](qint64 ms) {
-		const int s = int(ms / 1000);
-		return QString("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QChar('0'));
-	};
-	time_->setText(fmt(posMs) + " / " + fmt(durationMs));
+	playerWindow_->openFile(path);
 }
 
 void ClipsWindow::uploadPaths(const QStringList &paths)
@@ -489,6 +434,9 @@ void ClipsWindow::uploadPaths(const QStringList &paths)
 	}
 	uploadDlg_ = new YouTubeUploadDialog(yt_, paths, this);
 	uploadDlg_->setAttribute(Qt::WA_DeleteOnClose);
+	// после закрытия ручного диалога продолжаем очередь автозагрузки
+	connect(uploadDlg_, &QObject::destroyed, this,
+		[this] { QTimer::singleShot(0, this, [this] { processAutoUploads(); }); });
 	uploadDlg_->show();
 }
 
@@ -525,7 +473,7 @@ void ClipsWindow::showMenu(const QPoint &pos)
 
 		menu.addAction(T("Clips.Open"), this, [this, path, isDir] { openPath(path, isDir); });
 		if (!isDir) {
-			menu.addAction(T("Clips.Play"), this, [this, path] { playFile(path); });
+			menu.addAction(T("Clips.Play"), this, [this, path] { showPlayer(path); });
 			menu.addAction(T("Clips.UploadYouTube"), this,
 				       [this, path] { uploadPaths(QStringList{path}); });
 			menu.addAction(T("Clips.Rename"), this, [this, path] { renamePath(path); });

@@ -112,6 +112,8 @@ private:
 	YouTubeClient *yt_;
 	QStringList files_;
 	int index_ = -1;
+	int failed_ = 0;
+	bool cancelled_ = false;
 	QString links_;
 
 	QLineEdit *titleEdit_;

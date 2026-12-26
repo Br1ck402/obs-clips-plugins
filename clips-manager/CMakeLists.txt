@@ -8,6 +8,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
   src/plugin-main.cpp
   src/thumbnailer.cpp src/thumbnailer.hpp
   src/video-player.cpp src/video-player.hpp
+  src/video-player-window.cpp src/video-player-window.hpp
   src/clips-window.cpp src/clips-window.hpp
   src/youtube.cpp src/youtube.hpp
   src/common.hpp)

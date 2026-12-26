@@ -12,6 +12,8 @@
 #include <QString>
 #include <QWidget>
 
+#include <cstring>
+
 #include "clips-window.hpp"
 #include "common.hpp"
 
@@ -84,7 +86,8 @@ bool obs_module_load(void)
 
 	auto *action = static_cast<QAction *>(
 		obs_frontend_add_tools_menu_qaction(obs_module_text("Clips.OpenButton")));
-	QObject::connect(action, &QAction::triggered, [] { ShowDock(); });
+	if (action)
+		QObject::connect(action, &QAction::triggered, [] { ShowDock(); });
 
 	obs_frontend_add_event_callback(on_frontend_event, nullptr);
 	return true;

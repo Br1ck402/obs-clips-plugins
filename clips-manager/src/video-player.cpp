@@ -48,32 +48,55 @@ void VideoPlayer::recreateScaler(int w, int h, int format)
 
 void VideoPlayer::decodeFrame()
 {
-	if (!fmt_ || !dec_ || !frame_)
+	if (!fmt_ || !dec_ || !frame_ || stream_ < 0)
 		return;
 
 	bool got = false;
 	AVPacket *pkt = av_packet_alloc();
+	if (!pkt)
+		return;
 	while (!got) {
-		const int ret = av_read_frame(fmt_, pkt);
+		// сначала забираем уже готовые кадры из декодера
+		int ret = avcodec_receive_frame(dec_, frame_);
+		if (ret == 0) {
+			got = true;
+			break;
+		}
+		if (ret == AVERROR_EOF) {
+			eof_ = true;
+			break;
+		}
+		if (ret != AVERROR(EAGAIN))
+			break;
+
+		ret = av_read_frame(fmt_, pkt);
 		if (ret < 0) {
 			eof_ = true;
 			break;
 		}
-		if (pkt->stream_index == stream_ && avcodec_send_packet(dec_, pkt) >= 0)
-			got = avcodec_receive_frame(dec_, frame_) >= 0;
+		if (pkt->stream_index == stream_) {
+			const int sret = avcodec_send_packet(dec_, pkt);
+			if (sret < 0 && sret != AVERROR(EAGAIN))
+				eof_ = true;
+		}
 		av_packet_unref(pkt);
 	}
 	av_packet_free(&pkt);
 
 	if (!got && eof_) { // выжимаем остаток из декодера
 		avcodec_send_packet(dec_, nullptr);
-		got = avcodec_receive_frame(dec_, frame_) >= 0;
+		got = avcodec_receive_frame(dec_, frame_) == 0;
 	}
 	if (!got)
 		return;
 
-	if (frame_->pts != AV_NOPTS_VALUE)
-		posMs_ = av_rescale_q(frame_->pts, dec_->time_base, AV_TIME_BASE_Q) / 1000;
+	const AVStream *st = fmt_->streams[stream_];
+	if (frame_->pts != AV_NOPTS_VALUE) {
+		int64_t pts = frame_->pts;
+		if (st->start_time != AV_NOPTS_VALUE)
+			pts -= st->start_time;
+		posMs_ = std::max<qint64>(0, av_rescale_q(pts, st->time_base, AV_TIME_BASE_Q) / 1000);
+	}
 
 	recreateScaler(frame_->width, frame_->height, frame_->format);
 	if (!sws_ || image_.isNull())
@@ -102,7 +125,6 @@ void VideoPlayer::tick()
 void VideoPlayer::open(const QString &path)
 {
 	closeFile();
-	path_ = path;
 	posMs_ = 0;
 	durationMs_ = 0;
 	eof_ = false;
@@ -127,14 +149,25 @@ void VideoPlayer::open(const QString &path)
 	}
 
 	dec_ = avcodec_alloc_context3(codec);
-	if (!dec_ || avcodec_parameters_to_context(dec_, fmt_->streams[stream_]->codecpar) < 0 ||
-	    avcodec_open2(dec_, codec, nullptr) < 0) {
+	if (!dec_ || avcodec_parameters_to_context(dec_, fmt_->streams[stream_]->codecpar) < 0) {
+		closeFile();
+		emit error(tr("Could not initialize decoder"));
+		return;
+	}
+	dec_->pkt_timebase = fmt_->streams[stream_]->time_base;
+	if (avcodec_open2(dec_, codec, nullptr) < 0) {
 		closeFile();
 		emit error(tr("Could not initialize decoder"));
 		return;
 	}
 
 	frame_ = av_frame_alloc();
+	if (!frame_) {
+		closeFile();
+		emit error(tr("Could not initialize decoder"));
+		return;
+	}
+	path_ = path;
 	const double fr = av_q2d(fmt_->streams[stream_]->avg_frame_rate);
 	fps_ = (fr > 0.0 && fr < 240.0) ? fr : 30.0;
 	if (fmt_->duration > 0 && fmt_->duration != AV_NOPTS_VALUE)
@@ -210,7 +243,14 @@ void VideoPlayer::seekMs(qint64 ms)
 {
 	if (!fmt_ || stream_ < 0 || !dec_)
 		return;
-	const int64_t ts = ms * 1000; // AV_TIME_BASE = 1 MHz
+	if (ms < 0)
+		ms = 0;
+	if (durationMs_ > 0 && ms > durationMs_)
+		ms = durationMs_;
+	int64_t ts = ms * 1000; // AV_TIME_BASE = 1 MHz
+	const AVStream *st = fmt_->streams[stream_];
+	if (st->start_time != AV_NOPTS_VALUE)
+		ts += av_rescale_q(st->start_time, st->time_base, AV_TIME_BASE_Q);
 	if (av_seek_frame(fmt_, -1, ts, AVSEEK_FLAG_BACKWARD) < 0)
 		return;
 	avcodec_flush_buffers(dec_);

@@ -1,0 +1,78 @@
+2026-12-15 02:44:25,354 - aqt.main - ERROR - installer 17088 Invalid version: 'msvc2022_64'! Please use the form '5.X.Y'.
+2026-12-15 02:44:33,355 - aqt.helper - DEBUG - helper 22044 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:44:57,567 - aqt.helper - DEBUG - helper 22044 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:45:21,629 - aqt.helper - DEBUG - helper 22044 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:45:45,675 - aqt.helper - DEBUG - helper 22044 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:46:09,741 - aqt.helper - DEBUG - helper 22044 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:46:33,794 - aqt.main - ERROR - installer 22044 Failed to download checksum for the file 'Updates.xml' from mirrors '['https://download.qt.io']
+==============================Suggested follow-up:==============================
+* Check your internet connection
+* Consider modifying `requests.max_retries_to_retrieve_hash` in settings.ini
+* Consider modifying `mirrors.trusted_mirrors` in settings.ini (see https://aqtinstall.readthedocs.io/en/stable/configuration.html#configuration)
+* Please use 'aqt list-qt windows desktop' to show versions of Qt available.
+2026-12-15 02:46:34,898 - aqt.helper - DEBUG - helper 19088 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:46:58,953 - aqt.helper - DEBUG - helper 19088 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:47:23,018 - aqt.helper - DEBUG - helper 19088 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:47:47,074 - aqt.helper - DEBUG - helper 19088 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:48:11,145 - aqt.helper - DEBUG - helper 19088 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:48:35,220 - aqt.main - ERROR - installer 19088 Failed to download checksum for the file 'Updates.xml' from mirrors '['https://download.qt.io']
+==============================Suggested follow-up:==============================
+* Check your internet connection
+* Consider modifying `requests.max_retries_to_retrieve_hash` in settings.ini
+* Consider modifying `mirrors.trusted_mirrors` in settings.ini (see https://aqtinstall.readthedocs.io/en/stable/configuration.html#configuration)
+* Please use 'aqt list-qt windows desktop' to show versions of Qt available.
+* Please use 'aqt list-qt windows desktop --arch <QT_VERSION>' to list valid architectures.
+2026-12-15 02:49:00,774 - aqt.helper - DEBUG - helper 22588 Attempt to download checksum at https://mirrors.tuna.tsinghua.edu.cn/qt/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:49:01,843 - aqt.helper - DEBUG - helper 22588 Attempt to download checksum at https://mirrors.tuna.tsinghua.edu.cn/qt/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:49:02,496 - aqt.helper - DEBUG - helper 22588 Attempt to download checksum at https://mirrors.tuna.tsinghua.edu.cn/qt/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:49:03,141 - aqt.helper - DEBUG - helper 22588 Attempt to download checksum at https://mirrors.tuna.tsinghua.edu.cn/qt/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:49:03,790 - aqt.helper - DEBUG - helper 22588 Attempt to download checksum at https://mirrors.tuna.tsinghua.edu.cn/qt/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml.sha256
+2026-12-15 02:49:04,435 - aqt.main - ERROR - installer 22588 Failed to download checksum for the file 'Updates.xml' from mirrors '['https://mirrors.tuna.tsinghua.edu.cn/qt']
+==============================Suggested follow-up:==============================
+* Check your internet connection
+* Consider modifying `requests.max_retries_to_retrieve_hash` in settings.ini
+* Consider modifying `mirrors.trusted_mirrors` in settings.ini (see https://aqtinstall.readthedocs.io/en/stable/configuration.html#configuration)
+* Please use 'aqt list-qt windows desktop' to show versions of Qt available.
+2026-12-15 02:49:27,618 - aqt.main - ERROR - installer 21204 Cannot choose from an empty sequence
+Traceback (most recent call last):
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\site-packages\aqt\installer.py", line 203, in run
+    args.func(args)
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\site-packages\aqt\installer.py", line 771, in run_list_qt
+    show_list(meta)
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\site-packages\aqt\metadata.py", line 1214, in show_list
+    output = meta.getList()
+             ^^^^^^^^^^^^^^
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\site-packages\aqt\metadata.py", line 751, in getList
+    return self._action()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\site-packages\aqt\metadata.py", line 731, in <lambda>
+    self._action = lambda: self.fetch_arches(self._to_version(ver_str, None))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\site-packages\aqt\metadata.py", line 760, in fetch_arches
+    modules = self._fetch_module_metadata(folder)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\site-packages\aqt\metadata.py", line 981, in _fetch_module_metadata
+    xml = self.fetch_http(rest_of_url) if not Settings.ignore_hash else self.fetch_http(rest_of_url, False)
+                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\site-packages\aqt\metadata.py", line 874, in fetch_http
+    base_urls = self.base_url, random.choice(Settings.fallbacks)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ÂàÍÿ\AppData\Local\Programs\Python\Python311\Lib\random.py", line 373, in choice
+    raise IndexError('Cannot choose from an empty sequence')
+IndexError: Cannot choose from an empty sequence
+2026-12-15 02:49:27,657 - aqt.main - ERROR - installer 21204 aqtinstall(aqt) v3.3.0 on Python 3.11.9 [CPython MSC v.1938 64 bit (AMD64)]
+Working dir: `C:\Users\ÂàÍÿ\Desktop\äëÿ äåë`
+Arguments: `['C:\\Users\\ÂàÍÿ\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\aqt\\__main__.py', '-c', 'C:\\obs-dev\\aqt.ini', 'list-qt', 'windows', 'desktop', '--arch', '6.11.1']` Host: `uname_result(system='Windows', node='KOMPUTER', release='10', version='10.0.19045', machine='AMD64')`
+===========================PLEASE FILE A BUG REPORT===========================
+You have discovered a bug in aqt.
+Please file a bug report at https://github.com/miurahr/aqtinstall/issues
+Please remember to include a copy of this program's output in your report.
+2026-12-15 02:49:36,139 - aqt.metadata - DEBUG - metadata 7336 Connection to 'https://mirrors.tuna.tsinghua.edu.cn/qt' failed. Retrying with fallback 'https://mirrors.tuna.tsinghua.edu.cn/qt'.
+2026-12-15 02:49:36,785 - aqt.main - ERROR - installer 7336 Failed to retrieve file at https://mirrors.tuna.tsinghua.edu.cn/qt/online/qtsdkrepository/windows_x86/desktop/qt6_6111/qt6_6111/Updates.xml
+Server response code: 404, reason: Not Found
+==============================Suggested follow-up:==============================
+* Please use 'aqt list-qt windows desktop' to show versions of Qt available.
+2026-12-15 02:50:03,771 - aqt.main - INFO - installer 10412 aqtinstall(aqt) v3.3.0 on Python 3.11.9 [CPython MSC v.1938 64 bit (AMD64)]
+2026-12-15 02:50:04,426 - aqt.main - ERROR - installer 10412 Failed to locate XML data for Qt version '6.11.1'.
+==============================Suggested follow-up:==============================
+* Please use 'aqt list-qt windows desktop' to show versions available.

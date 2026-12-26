@@ -17,11 +17,9 @@ class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
 class QPushButton;
-class QSlider;
-class QSplitter;
 class YouTubeClient;
 class YouTubeUploadDialog;
-class VideoPlayer;
+class VideoPlayerWindow;
 
 class ClipsWindow : public QWidget {
 	Q_OBJECT
@@ -45,8 +43,7 @@ private:
 	void onThumb(const QString &path, const QString &key, int gen, const VideoInfo &vi);
 	QIcon makeIcon(const VideoInfo &vi) const;
 
-	void playFile(const QString &path);
-	void updatePlayerUi(qint64 posMs, qint64 durationMs);
+	void showPlayer(const QString &path);
 	void processAutoUploads();
 
 	void showMenu(const QPoint &pos);
@@ -62,12 +59,9 @@ private:
 	QComboBox *sortCombo_ = nullptr;
 	QPushButton *upBtn_ = nullptr;
 	QPushButton *ytBtn_ = nullptr;
-	QPushButton *playBtn_ = nullptr;
-	QSlider *seek_ = nullptr;
 	QLabel *status_ = nullptr;
-	QLabel *time_ = nullptr;
 
-	VideoPlayer *player_ = nullptr;
+	QPointer<VideoPlayerWindow> playerWindow_;
 	YouTubeClient *yt_ = nullptr;
 	QPointer<YouTubeUploadDialog> uploadDlg_;
 	QStringList pendingUploads_;

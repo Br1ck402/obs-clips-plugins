@@ -220,6 +220,7 @@ void YouTubeClient::postToken(const QUrlQuery &body,
 {
 	QNetworkRequest req{QUrl(kTokenUrl)};
 	req.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
+	req.setTransferTimeout(30000);
 
 	QNetworkReply *r = nam_.post(req, body.query(QUrl::FullyEncoded).toUtf8());
 	connect(r, &QNetworkReply::finished, this, [r, cb] {
@@ -520,7 +521,8 @@ YouTubeUploadDialog::YouTubeUploadDialog(YouTubeClient *yt, const QStringList &f
 	setWindowTitle(T("YouTube.Title"));
 	setMinimumWidth(520);
 
-	titleEdit_ = new QLineEdit(QFileInfo(files_.first()).completeBaseName());
+	titleEdit_ = new QLineEdit(files_.isEmpty() ? QString()
+						    : QFileInfo(files_.first()).completeBaseName());
 	titleEdit_->setMaxLength(100);
 
 	descEdit_ = new QPlainTextEdit;
@@ -543,7 +545,7 @@ YouTubeUploadDialog::YouTubeUploadDialog(YouTubeClient *yt, const QStringList &f
 
 	QStringList names;
 	for (const QString &f : files_)
-		names << QFileInfo(f).fileName();
+		names << QFileInfo(f).fileName().toHtmlEscaped();
 	fileList_ = new QLabel(names.join("<br>"));
 	fileList_->setTextFormat(Qt::RichText);
 	fileList_->setWordWrap(true);
@@ -580,6 +582,8 @@ YouTubeUploadDialog::YouTubeUploadDialog(YouTubeClient *yt, const QStringList &f
 		bar_->setValue(0);
 		links_.clear();
 		index_ = -1;
+		failed_ = 0;
+		cancelled_ = false;
 		startNext();
 	});
 
@@ -596,8 +600,10 @@ YouTubeUploadDialog::YouTubeUploadDialog(YouTubeClient *yt, const QStringList &f
 		bar_->setValue(int(done * 100.0 / files_.size()));
 	});
 	connect(yt_, &YouTubeClient::uploaded, this, [this](const QString &id) {
+		if (cancelled_)
+			return;
 		const QString url = "https://youtu.be/" + id;
-		links_ += QString("<a href=%1>%1</a><br>").arg(url);
+		links_ += QString("<a href=\"%1\">%1</a><br>").arg(url);
 		link_->setText(links_);
 		if (index_ + 1 < files_.size())
 			startNext();
@@ -605,6 +611,9 @@ YouTubeUploadDialog::YouTubeUploadDialog(YouTubeClient *yt, const QStringList &f
 			finishAll(false);
 	});
 	connect(yt_, &YouTubeClient::uploadFailed, this, [this](const QString &e) {
+		if (cancelled_)
+			return;
+		++failed_;
 		status_->setText(T("YouTube.Failed") + ": " + e);
 		if (index_ + 1 < files_.size())
 			startNext();
@@ -616,7 +625,8 @@ YouTubeUploadDialog::YouTubeUploadDialog(YouTubeClient *yt, const QStringList &f
 QString YouTubeUploadDialog::titleForCurrent() const
 {
 	const QString entered = titleEdit_->text().trimmed();
-	const QString firstBase = QFileInfo(files_.first()).completeBaseName();
+	const QString firstBase =
+		files_.isEmpty() ? QString() : QFileInfo(files_.first()).completeBaseName();
 	const QString base = QFileInfo(files_.value(index_)).completeBaseName();
 	if (files_.size() == 1)
 		return entered.isEmpty() ? base : entered;
@@ -648,8 +658,16 @@ void YouTubeUploadDialog::startNext()
 
 void YouTubeUploadDialog::finishAll(bool cancelled)
 {
-	bar_->setValue(100);
-	status_->setText(cancelled ? T("YouTube.Cancelled") : T("YouTube.Done"));
+	if (cancelled) {
+		bar_->setValue(0);
+		status_->setText(T("YouTube.Cancelled"));
+	} else if (failed_ > 0) {
+		bar_->setValue(100);
+		status_->setText(T("YouTube.DoneWithErrors") + QString::number(failed_));
+	} else {
+		bar_->setValue(100);
+		status_->setText(T("YouTube.Done"));
+	}
 	uploadBtn_->setVisible(false);
 }
 
@@ -659,6 +677,7 @@ void YouTubeUploadDialog::reject()
 		if (QMessageBox::question(this, T("YouTube.Title"), T("YouTube.CancelConfirm")) !=
 		    QMessageBox::Yes)
 			return;
+		cancelled_ = true;
 		yt_->cancel();
 		finishAll(true);
 	}

@@ -28,18 +28,36 @@ struct SwsDel {
 bool DecodeFrame(AVFormatContext *fmt, AVCodecContext *dec, int streamIdx, AVFrame *frame)
 {
 	AVPacket *pkt = av_packet_alloc();
+	if (!pkt)
+		return false;
 	bool got = false;
 
-	while (!got && av_read_frame(fmt, pkt) >= 0) {
-		if (pkt->stream_index == streamIdx && avcodec_send_packet(dec, pkt) >= 0)
-			got = avcodec_receive_frame(dec, frame) >= 0;
+	while (!got) {
+		int ret = avcodec_receive_frame(dec, frame);
+		if (ret == 0) {
+			got = true;
+			break;
+		}
+		if (ret == AVERROR_EOF)
+			break;
+		if (ret != AVERROR(EAGAIN))
+			break;
+
+		ret = av_read_frame(fmt, pkt);
+		if (ret < 0)
+			break;
+		if (pkt->stream_index == streamIdx) {
+			const int sret = avcodec_send_packet(dec, pkt);
+			if (sret < 0 && sret != AVERROR(EAGAIN))
+				break;
+		}
 		av_packet_unref(pkt);
 	}
 	av_packet_free(&pkt);
 
 	if (!got) { // короткий файл: выжимаем остаток из декодера
 		avcodec_send_packet(dec, nullptr);
-		got = avcodec_receive_frame(dec, frame) >= 0;
+		got = avcodec_receive_frame(dec, frame) == 0;
 	}
 	return got;
 }
@@ -69,7 +87,9 @@ VideoInfo ExtractThumbnail(const QString &path, int targetWidth)
 	std::unique_ptr<AVCodecContext, CodecDel> dec(avcodec_alloc_context3(codec));
 	if (!dec)
 		return info;
-	avcodec_parameters_to_context(dec.get(), fmt->streams[idx]->codecpar);
+	if (avcodec_parameters_to_context(dec.get(), fmt->streams[idx]->codecpar) < 0)
+		return info;
+	dec->pkt_timebase = fmt->streams[idx]->time_base;
 	if (avcodec_open2(dec.get(), codec, nullptr) < 0)
 		return info;
 
